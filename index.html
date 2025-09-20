@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammar Detective Agency: Chief's Answer Key</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: Warm Neutrals (Amber/Stone) -->
+    <!-- Application Structure Plan: The application is designed as an interactive dashboard for the game moderator ("The Chief"). Instead of a static table, it uses a dynamic "Question Builder" with dropdown menus. This allows the Chief to quickly construct any possible question from the game's rules, click a button, and receive the precise answer and a private explanation. This structure was chosen for speed and ease of use during a live game, preventing the need to manually search a document. A collapsible "Final Solution" section keeps the ultimate answer hidden until the end. -->
+    <!-- Visualization & Content Choices: The source report is a Q&A database. Goal: Provide quick, accurate answers. Method: Interactive dropdowns (for question type, suspect, item) dynamically filter a JavaScript data object. Interaction: User selects options and clicks a button to populate the answer fields. Justification: This interactive structure is far more efficient and engaging for the moderator's task than any static visualization like a chart or table. It directly maps the game's mechanics to the UI. Library: Vanilla JS for interactivity. No charts are necessary. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Roboto:wght@400;700&display=swap');
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f5f5f4; /* stone-200 */
+        }
+        .font-title {
+            font-family: 'Special Elite', cursive;
+        }
+        .case-file-bg {
+            background-color: #fef3c7; /* amber-100 */
+        }
+        select:disabled {
+            background-color: #e7e5e4; /* stone-200 */
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="text-stone-800 p-4 sm:p-6 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+
+        <header class="text-center mb-8 p-4 border-b-4 border-stone-800">
+            <h1 class="font-title text-4xl sm:text-5xl text-stone-900">CLASSIFIED</h1>
+            <p class="font-title text-2xl sm:text-3xl text-stone-700">Grammar Detective Agency</p>
+            <p class="text-lg text-stone-600 mt-2">Chief Inspector's Digital Answer Key</p>
+        </header>
+
+        <main>
+            <div id="interactive-console" class="case-file-bg border-2 border-stone-400 rounded-lg p-6 shadow-lg mb-8">
+                <h2 class="font-title text-2xl border-b-2 border-stone-300 pb-2 mb-4">Question Console</h2>
+                <p class="mb-6 text-stone-700">Use this console to build the detectives' questions. Select the components of their query and press "Get Answer" to reveal the official response and your private notes.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div>
+                        <label for="questionType" class="block text-sm font-bold mb-1">Question Type:</label>
+                        <select id="questionType" class="w-full p-2 border border-stone-400 rounded bg-white shadow-sm">
+                            <option value="">-- Select --</option>
+                            <option value="Where was">Where was [suspect] at 10:00 PM?</option>
+                            <option value="What did">What did [suspect] do in the [room]?</option>
+                            <option value="Did touch">Did [suspect] touch the [weapon]?</option>
+                            <option value="Has been angry">Has [suspect] ever been angry?</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="suspect" class="block text-sm font-bold mb-1">Suspect:</label>
+                        <select id="suspect" class="w-full p-2 border border-stone-400 rounded bg-white shadow-sm">
+                            <option value="">-- Select --</option>
+                            <option value="Anna Finch">Anna Finch</option>
+                            <option value="Ben Dice">Ben Dice</option>
+                            <option value="Clara Green">Clara Green</option>
+                            <option value="David Rossi">David Rossi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="weapon" class="block text-sm font-bold mb-1">Weapon:</label>
+                        <select id="weapon" class="w-full p-2 border border-stone-400 rounded bg-white shadow-sm" disabled>
+                            <option value="">-- N/A --</option>
+                            <option value="Golden Falcon Statue">Golden Falcon Statue</option>
+                            <option value="Silver Candlestick">Silver Candlestick</option>
+                            <option value="Kitchen Knife">Kitchen Knife</option>
+                            <option value="Heavy Garden Rock">Heavy Garden Rock</option>
+                            <option value="pool stick">pool stick</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="room" class="block text-sm font-bold mb-1">Room:</label>
+                        <select id="room" class="w-full p-2 border border-stone-400 rounded bg-white shadow-sm" disabled>
+                            <option value="">-- N/A --</option>
+                            <option value="Study">Study</option>
+                            <option value="Dining Room">Dining Room</option>
+                            <option value="Green House">Green House</option>
+                            <option value="Billiards Room">Billiards Room</option>
+                            <option value="Wine Cellar">Wine Cellar</option>
+                            <option value="Trophy Room">Trophy Room</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button id="getAnswerBtn" class="bg-stone-800 text-white font-bold py-2 px-6 rounded hover:bg-stone-700 transition-colors duration-200 shadow-md">
+                        Get Answer
+                    </button>
+                </div>
+            </div>
+
+            <div id="answer-display" class="hidden bg-white border-2 border-stone-300 rounded-lg p-6 shadow-md">
+                <h3 class="font-title text-xl border-b border-stone-300 pb-2 mb-4">Official Response</h3>
+                <div id="public-answer" class="mb-4 p-4 bg-amber-50 rounded italic text-lg"></div>
+                
+                <h3 class="font-title text-xl border-b border-stone-300 pb-2 mb-4 text-red-800">For Chief's Eyes Only</h3>
+                <div id="private-explanation" class="p-4 bg-red-50 rounded text-red-900"></div>
+            </div>
+             <div id="error-message" class="hidden text-center text-red-600 font-bold p-4 bg-red-100 border border-red-400 rounded">
+                Invalid question combination. Please check your selections.
+            </div>
+
+            <div class="mt-12">
+                 <details class="bg-white border-2 border-stone-400 rounded-lg shadow-lg">
+                    <summary class="font-title text-2xl p-4 cursor-pointer hover:bg-amber-50">
+                        Case File: The Solution (TOP SECRET)
+                    </summary>
+                    <div class="p-6 border-t-2 border-stone-300">
+                        <p class="text-lg font-bold mb-2">WHO: Ben "Lucky" Dice</p>
+                        <p class="mb-4">The disgruntled nephew. He killed Sir Reginald to get his inheritance and escape massive gambling debts. He was caught trying to steal a rare blue diamond from the Golden Falcon statue.</p>
+                        
+                        <p class="text-lg font-bold mb-2">WHAT: The Golden Falcon Statue</p>
+                        <p class="mb-4">The heavy statue was used as a blunt instrument during the argument that ensued when Sir Reginald caught Ben trying to steal a diamond from it.</p>
+
+                        <p class="text-lg font-bold mb-2">WHERE: The Trophy Room</p>
+                        <p class="mb-4">The crime occurred in the Trophy Room. After the murder, Ben dragged the body to the Study to mislead investigators, as the study was where Sir Reginald often read and worked.</p>
+                    </div>
+                </details>
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        const answerData = [
+            // Where was [suspect] at 10:00 PM last night?
+            { type: "Where was", suspect: "Anna Finch", room: "-", weapon: "-", answer: "She was in the Kitchen, preparing his nightly tea, but the lights flickered out at 10:00 PM sharp.", explanation: "Correct alibi. This introduces a plausible reason for the flickering lights and her actions." },
+            { type: "Where was", suspect: "Ben Dice", room: "-", weapon: "-", answer: "He says he was in the Billiards Room, practicing his shot. He also says he was alone.", explanation: "His alibi is weak and places him alone. He is the killer, but we're not giving that away yet." },
+            { type: "Where was", suspect: "Clara Green", room: "-", weapon: "-", answer: "She was in the Greenhouse, securing her plants from the furious storm.", explanation: "Correct alibi. This draws attention to her love for plants and the storm." },
+            { type: "Where was", suspect: "David Rossi", room: "-", weapon: "-", answer: "He was trapped in the Wine Cellar after the door locked when the power failed.", explanation: "Correct alibi. This confirms his whereabouts and highlights his fiery temper." },
+            
+            // What did [suspect] do in the [room] last night?
+            { type: "What did", suspect: "Anna Finch", room: "Kitchen", weapon: "-", answer: "She was preparing a special blend of calming tea for Sir Reginald.", explanation: "Extends her alibi and shows she was caring for him, making her a less likely suspect." },
+            { type: "What did", suspect: "Anna Finch", room: "Study", weapon: "-", answer: "She says she didn't enter the Study last night, but we've found a teacup on the floor near the body.", explanation: "Misleading. It suggests she was in the room of the crime, but the body was moved. The teacup could have been from earlier in the day." },
+            { type: "What did", suspect: "Anna Finch", room: "Green House", weapon: "-", answer: "She has no business in the greenhouse. She says she was not there.", explanation: "Consistent with her role as the butler. No reason to be there." },
+            { type: "What did", suspect: "Anna Finch", room: "Billiards Room", weapon: "-", answer: "She says she wasn't there last night. Ben Dice, the nephew, was.", explanation: "Points detectives to Ben's alibi." },
+            { type: "What did", suspect: "Anna Finch", room: "Wine Cellar", weapon: "-", answer: "She says she was not there, as the chef, David, was already inside.", explanation: "Points detectives to David's alibi." },
+            { type: "What did", suspect: "Anna Finch", room: "Trophy Room", weapon: "-", answer: "Ms. Finch states she has no reason to enter the Trophy Room, as she is only responsible for the kitchen and the main living areas.", explanation: "This is a plausible, but misleading, answer that keeps her a potential suspect." },
+
+            { type: "What did", suspect: "Ben Dice", room: "Study", weapon: "-", answer: "Ben claims he didn't enter the Study last night. He says he went straight from the Billiards Room to his bedroom.", explanation: "A lie. He was there to move the body." },
+            { type: "What did", suspect: "Ben Dice", room: "Dining Room", weapon: "-", answer: "Ben was in the Dining Room earlier in the evening during dinner, where he was scolded by Sir Reginald.", explanation: "Points to his motive, but not the crime." },
+            { type: "What did", suspect: "Ben Dice", room: "Green House", weapon: "-", answer: "Ben has no reason to be in the Greenhouse. He claims he wasn't there.", explanation: "Consistent with his role. No reason to be there." },
+            { type: "What did", suspect: "Ben Dice", room: "Billiards Room", weapon: "-", answer: "He was practicing his shot alone. He claims the pool stick was a little crooked, and he put it back when the power failed.", explanation: "Extends his alibi and introduces a plausible alibi for him." },
+            { type: "What did", suspect: "Ben Dice", room: "Wine Cellar", weapon: "-", answer: "Ben says he was not in the Wine Cellar last night, because the chef, David, was.", explanation: "Points detectives to David's alibi." },
+            { type: "What did", suspect: "Ben Dice", room: "Trophy Room", weapon: "-", answer: "Ben states he was in the Trophy Room to 'admire' the Golden Falcon. He says he left before the lights went out.", explanation: "This is a truthful statement, but it is missing the fact that he was actually trying to steal the diamond." },
+            
+            { type: "What did", suspect: "Clara Green", room: "Study", weapon: "-", answer: "Clara claims she didn't enter the Study last night.", explanation: "Consistent with her alibi. The body was moved after the crime." },
+            { type: "What did", suspect: "Clara Green", room: "Dining Room", weapon: "-", answer: "Clara ate dinner with everyone else earlier in the evening.", explanation: "A true statement that is not a clue." },
+            { type: "What did", suspect: "Clara Green", room: "Green House", weapon: "-", answer: "She was securing her most fragile and rare plants from the storm's gale-force winds.", explanation: "This strengthens her alibi and highlights her strong emotional connection to her plants." },
+            { type: "What did", "suspect": "Clara Green", "room": "Billiards Room", "weapon": "-", "answer": "She says she was not there last night. Ben Dice, the nephew, was.", "explanation": "Points detectives to Ben's alibi." },
+            { type: "What did", suspect: "Clara Green", room: "Wine Cellar", weapon: "-", answer: "She says she was not there, as the chef, David, was.", explanation: "Points detectives to David's alibi." },
+            { type: "What did", suspect: "Clara Green", room: "Trophy Room", weapon: "-", answer: "Ms. Green says she never enters the Trophy Room, as the only things she cares about are her plants.", explanation: "A truthful, but misleading answer. This keeps her a potential suspect." },
+
+            { type: "What did", suspect: "David Rossi", room: "Study", weapon: "-", answer: "David claims he didn't enter the Study last night, as he was trapped in the Wine Cellar. He says he was brought to the Study by the police this morning.", explanation: "Consistent with his alibi. The body was moved." },
+            { type: "What did", suspect: "David Rossi", room: "Dining Room", weapon: "-", answer: "He was in the Dining Room earlier in the evening, where his food was insulted by Sir Reginald.", explanation: "Points to his motive, but not the crime." },
+            { type: "What did", suspect: "David Rossi", room: "Green House", weapon: "-", answer: "He says he wasn't there. He doesn't like plants, they're not his thing.", explanation: "Consistent with his role. No reason to be there." },
+            { type: "What did", suspect: "David Rossi", room: "Billiards Room", weapon: "-", answer: "He says he wasn't there last night. Ben Dice, the nephew, was.", explanation: "Points detectives to Ben's alibi." },
+            { type: "What did", suspect: "David Rossi", room: "Wine Cellar", weapon: "-", answer: "He says he was there to find a special bottle of wine to calm his nerves after being humiliated at dinner.", explanation: "This confirms his whereabouts." },
+            { type: "What did", suspect: "David Rossi", room: "Trophy Room", weapon: "-", answer: "David says he has no business in the Trophy Room and was not there at any point during the evening.", explanation: "A plausible, but misleading, answer. This helps to eliminate him as a suspect." },
+
+            // Did [suspect] touch the [weapon] yesterday?
+            { type: "Did touch", suspect: "Anna Finch", weapon: "Golden Falcon Statue", room: "-", answer: "No. She was too busy in the Kitchen preparing tea to visit the Trophy Room.", explanation: "No interaction. This helps eliminate her as a suspect." },
+            { type: "Did touch", suspect: "Anna Finch", weapon: "Silver Candlestick", room: "-", answer: "Yes, she touched a silver candlestick. She brought several out when the power went out.", explanation: "Plausible and misleading. It suggests she had access to a weapon." },
+            { type: "Did touch", suspect: "Anna Finch", weapon: "Kitchen Knife", room: "-", answer: "Yes, she was using a kitchen knife to cut lemons for her special tea.", explanation: "Plausible and misleading. It suggests she had a weapon." },
+            { type: "Did touch", suspect: "Anna Finch", weapon: "Heavy Garden Rock", room: "-", answer: "No. She doesn't have any reason to interact with the garden.", explanation: "Consistent with her role. This eliminates a suspect." },
+            { type: "Did touch", suspect: "Anna Finch", weapon: "pool stick", room: "-", answer: "No. She was not in the Billiards Room.", explanation: "Consistent with her role. This eliminates a suspect." },
+            
+            { type: "Did touch", suspect: "Ben Dice", weapon: "Golden Falcon Statue", room: "-", answer: "Yes, he did. He admits to admiring the Golden Falcon in the Trophy Room last night before the power went out.", explanation: "This places him at the scene of the crime and links him to the correct weapon." },
+            { type: "Did touch", suspect: "Ben Dice", weapon: "Silver Candlestick", room: "-", answer: "No. He was not with the candlesticks when the power failed.", explanation: "This is a truthful statement that eliminates another weapon." },
+            { type: "Did touch", suspect: "Ben Dice", weapon: "Kitchen Knife", room: "-", answer: "No. Ben has no reason to be in the kitchen with a knife.", explanation: "Consistent with his role. This helps to eliminate other weapons." },
+            { type: "Did touch", suspect: "Ben Dice", weapon: "Heavy Garden Rock", room: "-", answer: "No. Ben was not in the garden last night.", explanation: "Consistent with his role. This helps to eliminate other weapons." },
+            { type: "Did touch", suspect: "Ben Dice", weapon: "pool stick", room: "-", answer: "Yes, he was holding a pool stick while practicing in the Billiards Room.", explanation: "This is a truthful statement that helps to muddy the waters." },
+            
+            { type: "Did touch", suspect: "Clara Green", weapon: "Golden Falcon Statue", room: "-", answer: "No. She had no reason to be in the Trophy Room and was in the Greenhouse the entire time.", explanation: "Consistent with her alibi. This eliminates the weapon." },
+            { type: "Did touch", suspect: "Clara Green", weapon: "Silver Candlestick", room: "-", answer: "No. She was not near any of the candlesticks when the power failed.", explanation: "Consistent with her alibi. This eliminates the weapon." },
+            { type: "Did touch", suspect: "Clara Green", weapon: "Kitchen Knife", room: "-", answer: "No. She was not in the Kitchen at any point in the night.", explanation: "Consistent with her alibi. This eliminates the weapon." },
+            { type: "Did touch", suspect: "Clara Green", weapon: "Heavy Garden Rock", room: "-", answer: "Yes, she touched several large, heavy garden rocks while securing her plants in the storm.", explanation: "Plausible and misleading. It suggests she had access to a weapon." },
+            { type: "Did touch", suspect: "Clara Green", weapon: "pool stick", room: "-", answer: "No. She was not in the Billiards Room.", explanation: "Consistent with her role. This eliminates a weapon." },
+            
+            { type: "Did touch", suspect: "David Rossi", weapon: "Golden Falcon Statue", room: "-", answer: "No. He has no reason to be in the Trophy Room, especially when he was trapped in the Wine Cellar.", explanation: "Consistent with his alibi. This eliminates the weapon." },
+            { type: "Did touch", suspect: "David Rossi", weapon: "Silver Candlestick", room: "-", answer: "No. He was not near any of the candlesticks.", explanation: "Consistent with his alibi. This eliminates a weapon." },
+            { type: "Did touch", suspect: "David Rossi", weapon: "Kitchen Knife", room: "-", answer: "Yes, he was holding a kitchen knife earlier in the day when he was cooking.", explanation: "Plausible and misleading. It suggests he had a weapon. It also points to his fiery temper." },
+            { type: "Did touch", suspect: "David Rossi", weapon: "Heavy Garden Rock", room: "-", answer: "No. He was not in the garden last night.", explanation: "Consistent with his role. This eliminates a weapon." },
+            { type: "Did touch", suspect: "David Rossi", weapon: "pool stick", room: "-", answer: "No. He was not in the Billiards Room.", explanation: "Consistent with his role. This eliminates a weapon." },
+
+            // Has [suspect] ever been angry with Sir Reginald?
+            { type: "Has been angry", suspect: "Anna Finch", room: "-", weapon: "-", answer: "She has. She was very upset and concerned with his plan to sell the mansion and leave her without a job or a home.", explanation: "Correct motive. This gives a strong reason for her to be angry." },
+            { type: "Has been angry", suspect: "Ben Dice", room: "-", weapon: "-", answer: "Yes, he has. Sir Reginald had been humiliating him for years and refused to give him money for his gambling debts.", explanation: "Correct motive. This is the primary motive for the crime." },
+            { type: "Has been angry", suspect: "Clara Green", room: "-", weapon: "-", answer: "She has. Sir Reginald recently discovered her secret and illegal poisonous plants, and he gave her an ultimatum.", explanation: "Correct motive. This gives a strong reason for her to be angry." },
+            { type: "Has been angry", suspect: "David Rossi", room: "-", weapon: "-", answer: "Yes, he has. Just yesterday, Sir Reginald humiliated him by throwing his food on the floor in front of dinner guests.", explanation: "Correct motive. This gives a strong reason for him to be angry." },
+        ];
+
+        const questionTypeSelect = document.getElementById('questionType');
+        const suspectSelect = document.getElementById('suspect');
+        const weaponSelect = document.getElementById('weapon');
+        const roomSelect = document.getElementById('room');
+        const getAnswerBtn = document.getElementById('getAnswerBtn');
+        const answerDisplay = document.getElementById('answer-display');
+        const publicAnswerDiv = document.getElementById('public-answer');
+        const privateExplanationDiv = document.getElementById('private-explanation');
+        const errorMessage = document.getElementById('error-message');
+
+        const updateDropdowns = () => {
+            const selectedType = questionTypeSelect.value;
+            weaponSelect.disabled = true;
+            roomSelect.disabled = true;
+
+            if (selectedType === 'Did touch') {
+                weaponSelect.disabled = false;
+                roomSelect.disabled = true;
+                weaponSelect.value = '';
+                roomSelect.value = '';
+            } else if (selectedType === 'What did') {
+                weaponSelect.disabled = true;
+                roomSelect.disabled = false;
+                weaponSelect.value = '';
+                roomSelect.value = '';
+            } else {
+                weaponSelect.value = '';
+                roomSelect.value = '';
+            }
+        };
+
+        questionTypeSelect.addEventListener('change', updateDropdowns);
+        
+        getAnswerBtn.addEventListener('click', () => {
+            const type = questionTypeSelect.value;
+            const suspect = suspectSelect.value;
+            const weapon = weaponSelect.value;
+            const room = roomSelect.value;
+
+            if (!type || !suspect || (!weaponSelect.disabled && !weapon) || (!roomSelect.disabled && !room)) {
+                answerDisplay.classList.add('hidden');
+                errorMessage.classList.remove('hidden');
+                errorMessage.textContent = "Please make a selection in all required fields.";
+                return;
+            }
+
+            const result = answerData.find(entry => 
+                entry.type === type && 
+                entry.suspect === suspect && 
+                (entry.weapon === weapon || entry.weapon === '-') && 
+                (entry.room === room || entry.room === '-')
+            );
+
+            if (result) {
+                publicAnswerDiv.textContent = result.answer;
+                privateExplanationDiv.textContent = result.explanation;
+                answerDisplay.classList.remove('hidden');
+                errorMessage.classList.add('hidden');
+            } else {
+                answerDisplay.classList.add('hidden');
+                errorMessage.classList.remove('hidden');
+                errorMessage.textContent = "Invalid question combination. Please check your selections.";
+            }
+        });
+
+    </script>
+</body>
+</html>
